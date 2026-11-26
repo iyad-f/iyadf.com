@@ -9,85 +9,91 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --spacing-nav: 5rem;
-
-  --tracking-eyebrow: 0.25em;
-  --tracking-label: 0.2em;
+  --spacing-nav: 4rem;
 }
 
+/*
+ * Palette. Contrast figures are WCAG ratios against --surface.
+ * light: ink 16.8, muted 7.9, faint 5.1 (4.7 on #f5f5f7), link 5.6
+ * dark:  ink 19.3, muted 8.2, faint 5.8, link 7.0 (on black)
+ */
 :root {
-  --surface: #f4efe4;
-  --ink: #1a1612;
-  --muted: #6f665a;
-  --signal: #b45309;
-  --line: #e6ddcd;
-  --grid-dot: #d9cdb6;
-  --term-glow: color-mix(in oklab, var(--signal) 50%, transparent);
-  --fill-subtle: color-mix(in oklab, var(--ink) 2%, transparent);
-  --fill: color-mix(in oklab, var(--ink) 3%, transparent);
-  --fill-strong: color-mix(in oklab, var(--ink) 5%, transparent);
-  --footer-bg: #14110d;
+  /* Apple's light palette, with the greys nudged just enough to pass AA */
+  --surface: #ffffff;
+  --sunken: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #515154;
+  --faint: #6e6e73;
+  --line: #e5e5ea;
+  --line-strong: #d2d2d7;
+  --accent: #0066cc;
+  --accent-fill: #0071e3;
+  --on-accent: #ffffff;
+  --fill: rgb(0 0 0 / 0.04);
+  --fill-strong: #e8e8ed;
 
-  /* dark UI surfaces, same in both themes */
-  --footer-fg: #9a907e;
-  --footer-heading: #ece6da;
-  --footer-line: #2b2620;
+  --ok: #1b7a33;
+  --warn: #b25000;
+  --danger: #d70015;
 
-  --term-bg: #100d09;
-  --term-fg: #ece6da;
-  --term-text: #8c8474;
-  --term-dim: #6f665a;
-  --term-line: #2b2620;
-  --term-accent: #e8a23c;
-  --term-ok: #27c93f;
-  --term-warn: #ffbd2e;
-  --term-danger: #ff5f56;
-  --term-scroll: #3a342b;
+  /* code surfaces stay dark in both themes */
+  --code-bg: #1b1d21;
+  --code-fg: #d4d7dd;
+  --code-dim: #959ba5;
+  --code-line: #2c2f35;
 
-  /* language brand colors */
+  /* language marks, always shown beside the language name */
   --lang-go: #00add8;
   --lang-rust: #ce422b;
   --lang-zig: #f7a41d;
   --lang-python: #4b8bbe;
-  --lang-js: #f0db4f;
+  --lang-js: #e5c92f;
+
+  color-scheme: light;
 }
 
 .dark {
-  --surface: #14110d;
-  --ink: #ece6da;
-  --muted: #8c8474;
-  --signal: #e8a23c;
-  --line: #2b2620;
-  --grid-dot: #2b2620;
-  --term-glow: color-mix(in oklab, var(--signal) 15%, transparent);
-  --footer-bg: #1e1a14;
+  /* true black, with Apple's dark greys for grouped surfaces and separators */
+  --surface: #000000;
+  --sunken: #1c1c1e;
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;
+  --faint: #86868b;
+  --line: #262628;
+  --line-strong: #38383a;
+  --accent: #2997ff;
+  --accent-fill: #0071e3;
+  --on-accent: #ffffff;
+  --fill: rgb(255 255 255 / 0.06);
+  --fill-strong: rgb(255 255 255 / 0.1);
+
+  --ok: #30d158;
+  --warn: #ffd60a;
+  --danger: #ff6961;
+
+  --code-bg: #0d0d0e;
+  --code-line: #262628;
+
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-signal: var(--signal);
+  --color-faint: var(--faint);
   --color-line: var(--line);
-  --color-fill-subtle: var(--fill-subtle);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
   --color-fill: var(--fill);
   --color-fill-strong: var(--fill-strong);
-  --color-footer: var(--footer-bg);
 
-  --color-footer-fg: var(--footer-fg);
-  --color-footer-heading: var(--footer-heading);
-  --color-footer-line: var(--footer-line);
-
-  --color-term-bg: var(--term-bg);
-  --color-term-fg: var(--term-fg);
-  --color-term-text: var(--term-text);
-  --color-term-dim: var(--term-dim);
-  --color-term-line: var(--term-line);
-  --color-term-accent: var(--term-accent);
-  --color-term-ok: var(--term-ok);
-  --color-term-warn: var(--term-warn);
-  --color-term-danger: var(--term-danger);
-  --color-term-glow: var(--term-glow);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
 
   --color-lang-go: var(--lang-go);
   --color-lang-rust: var(--lang-rust);
@@ -95,100 +101,331 @@
   --color-lang-python: var(--lang-python);
   --color-lang-js: var(--lang-js);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, monospace;
+  /* Apple's own faces on Apple devices, the platform's elsewhere */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-.caret {
-  color: var(--signal);
-  font-weight: 400;
-  animation: caret 1s step-end infinite;
-}
+@layer base {
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 24%, transparent);
+  }
 
-@keyframes caret {
-  50% {
-    opacity: 0;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .caret {
-    animation: none;
-  }
+/*
+ * The bar material, taken from apple.com's global and local navs: an 80%
+ * tint of near white or near black over a 20px blur with saturation at 180%.
+ * Without backdrop-filter the tint goes opaque so text stays legible.
+ */
+.bar-material {
+  background: rgb(250 250 252 / 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+.dark .bar-material {
+  background: rgb(22 22 23 / 0.8);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar-material { background: rgb(250 250 252); }
+  .dark .bar-material { background: rgb(22 22 23); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar-material { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-.term-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--term-scroll) transparent;
+/*
+ * The exploded isometric stack, one slab per layer. Slab 0 is hardware at the
+ * bottom, slab 9 is distributed systems on top. Layers with no public project are
+ * hollow outlines. A slab lifted by z sits 0.848z higher on screen (sin 58deg),
+ * so --lift recentres the whole stack, half of its nine gaps, on its scene.
+ *
+ * On wide screens the stack is pinned beside the story. app.js marks the slab
+ * for the layer in view, which slides out toward the text while the rest dim.
+ */
+.iso-scene {
+  --gap: 1.9rem;
+  --size: 11rem;
+  --lift: calc(4.5 * var(--gap) * 0.848);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 24rem;
 }
-.term-scroll::-webkit-scrollbar {
-  width: 8px;
+@media (min-width: 40rem) {
+  .iso-scene { --gap: 2.4rem; --size: 14rem; height: 30rem; }
 }
-.term-scroll::-webkit-scrollbar-thumb {
-  background: var(--term-scroll);
-  border-radius: 4px;
+.iso-scene.is-pinned {
+  --gap: 2.6rem;
+  --size: 15rem;
+  height: 34rem;
 }
-.term-scroll::-webkit-scrollbar-track {
+.iso {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform: translateY(var(--lift)) rotateX(58deg) rotateZ(-42deg);
+  transform-style: preserve-3d;
+}
+.slab {
+  /* the colours a slab is drawn with right now; dimming fades the label */
+  --face: var(--slab);
+  --side: var(--slab-side);
+  --label: var(--slab-ink);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 1.25rem;
+  padding: 0.3rem 1rem;
+  background: var(--face);
+  box-shadow:
+    inset 0 0 0 1px var(--slab-edge),
+    inset 1px 1px 0 var(--slab-shine);
+  color: var(--label);
+  transform: translateZ(calc(var(--i) * var(--gap)));
+  transform-style: preserve-3d;
+  transition:
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    background-color 400ms ease,
+    color 400ms ease,
+    box-shadow 400ms ease,
+    opacity 400ms ease;
+}
+.slab::before {
+  /* the slab's thickness, a darker copy just beneath it */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--side);
+  transform: translateZ(-0.5rem);
+  transition: background-color 400ms ease;
+}
+.slab.is-empty {
   background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--line-strong);
+  color: var(--muted);
+}
+.slab.is-empty::before {
+  content: none;
+}
+.slab:focus-visible {
+  outline-offset: 6px;
+}
+.slab-label {
+  /* along the slab's front left edge, the one left clear when it slides out */
+  position: absolute;
+  top: 0.9rem;
+  left: 0.45rem;
+  transform-origin: 0 0;
+  transform: rotate(90deg) translateY(-100%);
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.is-pinned .slab-label {
+  font-size: 1rem;
 }
 
-.dot-grid {
-  background-image: radial-gradient(var(--grid-dot) 1.25px, transparent 1.25px);
-  background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 45%, #000 35%, transparent 100%);
-  mask-image: radial-gradient(ellipse 75% 60% at 50% 45%, #000 35%, transparent 100%);
+/*
+ * Both themes light the stack like a product shot: faces of one near uniform
+ * tone with a faint sheen from the top left, and a crisp rim that carries the
+ * shape. White slabs with a grey rim on a light page, black slabs with a light
+ * rim on a dark one.
+ */
+.iso {
+  --slab-ink: #1d1d1f;
+  --slab-edge: rgb(0 0 0 / 0.16);
+  --slab-shine: rgb(255 255 255 / 0.9);
+  --sheen: 60%;
+}
+.dark .iso {
+  --slab-ink: #f5f5f7;
+  --slab-edge: rgb(255 255 255 / 0.2);
+  --slab-shine: rgb(255 255 255 / 0.16);
+  --sheen: 9%;
+}
+.slab[data-i="0"] { --i: 0; --slab: #f1f1f4; --slab-side: #cacacf; }
+.slab[data-i="1"] { --i: 1; --slab: #f3f3f6; --slab-side: #cdcdd2; }
+.slab[data-i="2"] { --i: 2; --slab: #f5f5f7; --slab-side: #d0d0d5; }
+.slab[data-i="3"] { --i: 3; --slab: #f6f6f8; --slab-side: #d2d2d7; }
+.slab[data-i="4"] { --i: 4; --slab: #f8f8fa; --slab-side: #d5d5da; }
+.slab[data-i="5"] { --i: 5; --slab: #f9f9fb; --slab-side: #d7d7dc; }
+.slab[data-i="6"] { --i: 6; --slab: #fafafc; --slab-side: #d9d9de; }
+.slab[data-i="7"] { --i: 7; --slab: #fcfcfd; --slab-side: #dbdbe0; }
+.slab[data-i="8"] { --i: 8; --slab: #fdfdfe; --slab-side: #dddde2; }
+.slab[data-i="9"] { --i: 9; --slab: #ffffff; --slab-side: #dfdfe4; }
+.dark .slab[data-i="0"] { --slab: #060607; --slab-side: #000000; }
+.dark .slab[data-i="1"] { --slab: #070708; --slab-side: #000000; }
+.dark .slab[data-i="2"] { --slab: #08080a; --slab-side: #010101; }
+.dark .slab[data-i="3"] { --slab: #0a0a0b; --slab-side: #020202; }
+.dark .slab[data-i="4"] { --slab: #0b0b0d; --slab-side: #030303; }
+.dark .slab[data-i="5"] { --slab: #0c0c0e; --slab-side: #040404; }
+.dark .slab[data-i="6"] { --slab: #0e0e10; --slab-side: #050505; }
+.dark .slab[data-i="7"] { --slab: #0f0f11; --slab-side: #060606; }
+.dark .slab[data-i="8"] { --slab: #101012; --slab-side: #070708; }
+.dark .slab[data-i="9"] { --slab: #121214; --slab-side: #08080a; }
+.slab:not(.is-empty) {
+  background: linear-gradient(140deg, color-mix(in oklab, var(--face), white var(--sheen)), var(--face) 55%);
+}
+.slab.is-empty {
+  border-color: rgb(0 0 0 / 0.25);
+}
+.dark .slab.is-empty {
+  border-color: rgb(255 255 255 / 0.32);
+}
+
+
+/*
+ * The layer in view: its slab slides straight left, toward the text, ringed in
+ * the accent. The rest keep their colour and rim and only their labels fade,
+ * so the stack keeps its shape and never turns grey.
+ */
+#site-header {
+  transition: background-color 300ms ease, border-color 300ms ease;
+}
+.has-active .slab:not(.is-active) {
+  --label: color-mix(in oklab, var(--slab-ink) 40%, var(--slab));
+}
+.has-active .slab.is-empty:not(.is-active) {
+  opacity: 0.45;
+}
+.has-active .slab.is-active {
+  transform: translateZ(calc(var(--i) * var(--gap))) translate(-3rem, -3rem);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 1px var(--accent);
+}
+.has-active .slab.is-empty.is-active {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 12%, #ffffff);
+  box-shadow: none;
+  color: var(--ink);
+}
+.dark .has-active .slab.is-empty.is-active {
+  background: color-mix(in oklab, var(--accent) 18%, #050506);
+}
+
+/*
+ * The descent: one section per layer, alternating tiles like apple.com, white
+ * and #f5f5f7 in light mode, black and near black in dark mode. The pinned
+ * stack carries the sense of depth.
+ */
+.depth {
+  background: var(--surface);
+}
+.depth:nth-of-type(even) {
+  background: var(--sunken);
+}
+.dark .depth:nth-of-type(even) {
+  background: #0b0b0c;
+}
+
+/* section reveals, added by app.js only when motion is allowed */
+.js-motion .reveal,
+.js-motion .reveal-late {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition: opacity 800ms ease, transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.js-motion .reveal-late {
+  transition-delay: 250ms;
+}
+.js-motion .is-visible .reveal,
+.js-motion .is-visible .reveal-late {
+  opacity: 1;
+  transform: none;
+}
+
+/* benchmark bars, drawn to scale: 0.56 s is 6.1% of 9.2 s */
+.bench-slow { width: 100%; }
+.bench-fast { width: 6.1%; }
+.js-motion .bench-bar {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms;
+}
+.js-motion .bench-fast {
+  transition-delay: 900ms;
+}
+.js-motion .is-visible .bench-bar {
+  transform: scaleX(1);
 }
 
 /* blog post bodies, typography plugin mapped onto the site palette */
 .prose {
-  --tw-prose-body: color-mix(in oklab, var(--ink) 85%, transparent);
+  --tw-prose-body: color-mix(in oklab, var(--ink) 88%, var(--surface));
   --tw-prose-headings: var(--ink);
   --tw-prose-lead: var(--muted);
-  --tw-prose-links: var(--signal);
+  --tw-prose-links: var(--accent);
   --tw-prose-bold: var(--ink);
-  --tw-prose-counters: var(--muted);
-  --tw-prose-bullets: var(--muted);
+  --tw-prose-counters: var(--faint);
+  --tw-prose-bullets: var(--line-strong);
   --tw-prose-hr: var(--line);
   --tw-prose-quotes: var(--ink);
-  --tw-prose-quote-borders: var(--signal);
-  --tw-prose-captions: var(--muted);
+  --tw-prose-quote-borders: var(--line-strong);
+  --tw-prose-captions: var(--faint);
   --tw-prose-kbd: var(--ink);
   --tw-prose-code: var(--ink);
-  --tw-prose-pre-code: var(--term-fg);
-  --tw-prose-pre-bg: var(--term-bg);
-  --tw-prose-th-borders: var(--line);
+  --tw-prose-pre-code: var(--code-fg);
+  --tw-prose-pre-bg: var(--code-bg);
+  --tw-prose-th-borders: var(--line-strong);
   --tw-prose-td-borders: var(--line);
+  font-size: 1.0625rem;
+  line-height: 1.75;
 }
-.prose :where(h1, h2, h3, h4) {
-  font-family: var(--font-mono);
+.prose :where(h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.prose :where(blockquote) {
+  font-style: normal;
+  font-weight: 400;
+}
+.prose :where(blockquote p:first-of-type)::before,
+.prose :where(blockquote p:last-of-type)::after {
+  content: none;
+}
+.prose :where(a) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .prose :where(:not(pre) > code) {
-  border-radius: 0.25rem;
-  background: var(--fill-strong);
-  padding: 0.15em 0.35em;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: var(--sunken);
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
   font-weight: 400;
 }
 .prose :where(:not(pre) > code)::before,
 .prose :where(:not(pre) > code)::after {
   content: none;
 }
-.prose :where(pre) {
-  border: 1px solid var(--term-line);
-}
 
 /* fenced code blocks, a header with the language and a copy button over the code */
 .prose .code-block {
   margin: 1.75em 0;
   overflow: hidden;
-  border: 1px solid var(--term-line);
-  border-radius: 0.375rem;
-  background: var(--term-bg);
+  border: 1px solid var(--code-line);
+  border-radius: 0.625rem;
+  background: var(--code-bg);
 }
 .prose .code-block pre {
   margin: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+  font-size: 0.8125rem;
+  line-height: 1.7;
 }
 .prose .code-head {
   display: flex;
@@ -196,29 +433,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid var(--term-line);
+  border-bottom: 1px solid var(--code-line);
   padding: 0 0.5rem 0 1rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--term-dim);
+  color: var(--code-dim);
 }
 .prose .code-copy {
   display: inline-flex;
+  min-height: 1.75rem;
   cursor: pointer;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: 0.375rem;
   padding: 0.25rem 0.5rem;
-  color: var(--term-text);
-  transition: color 150ms;
+  color: var(--code-dim);
+  transition: color 150ms, background-color 150ms;
 }
 .prose .code-copy:hover {
-  color: var(--term-fg);
-}
-.prose .code-copy:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
+  background: color-mix(in oklab, var(--code-fg) 8%, transparent);
+  color: var(--code-fg);
 }
 .prose .code-copy[data-copied] {
-  color: var(--term-ok);
+  color: #5cc58f;
 }

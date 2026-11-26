@@ -3,30 +3,106 @@
 
 package views
 
-import "github.com/iyadzargar/iyadzargar.com/internal/content"
+import (
+	"strings"
+
+	"github.com/iyadzargar/iyadzargar.com/internal/content"
+)
+
+// projectAnchor is the fragment that links to a project on the projects page.
+func projectAnchor(p content.Project) string {
+	var b strings.Builder
+	b.WriteString("project-")
+	dash := false
+	for _, r := range strings.ToLower(p.Name) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+			dash = false
+		} else if !dash {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	return strings.TrimSuffix(b.String(), "-")
+}
+
+// byDepth lists the projects top-down by their main layer, keeping site order
+// within a layer. Projects with no layer go last.
+func byDepth(site content.Site) []content.Project {
+	out := make([]content.Project, 0, len(site.Projects))
+	for _, l := range site.Layers {
+		for _, p := range site.Projects {
+			if len(p.Layers) > 0 && p.Layers[0] == l.ID {
+				out = append(out, p)
+			}
+		}
+	}
+	for _, p := range site.Projects {
+		if len(p.Layers) == 0 {
+			out = append(out, p)
+		}
+	}
+	return out
+}
 
 templ Projects(site content.Site) {
 	@Base(site.Owner, "Projects", "projects") {
-		@pageShell(true) {
-			@eyebrow("Curiosity compiled")
-			<h1 class="mt-6 font-mono text-3xl font-bold tracking-tight text-ink sm:text-5xl">
-				Things I have built
-			</h1>
-			<p class="mt-4 max-w-2xl text-lg leading-relaxed text-ink/80">
-				A collection of my favourite projects and experiments.
-			</p>
-			<div id="filters" class="mt-10 flex flex-wrap gap-2 text-xs">
-				@filterPill("all", "All", true)
-				@filterPill("go", "Go", false)
-				@filterPill("rust", "Rust", false)
-				@filterPill("zig", "Zig", false)
-				@filterPill("python", "Python", false)
-			</div>
-			<div id="grid" class="mt-10 grid gap-6 sm:grid-cols-2">
-				for _, p := range site.Projects {
-					@projectCard(p)
+		@container() {
+			@pageHeader("Projects", "Things I've built to understand how something works, from the top of the stack down to the machine.")
+			<div class="border-b border-line">
+				for _, p := range byDepth(site) {
+					@projectSpec(site, p)
 				}
 			</div>
 		}
 	}
+}
+
+// layerNames lists a project's layers by name.
+func layerNames(site content.Site, p content.Project) []content.Layer {
+	var out []content.Layer
+	for _, id := range p.Layers {
+		if l, ok := site.Layer(id); ok {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// projectSpec lays a project out like a tech specs entry: what it is on the
+// left, the specs on the right.
+templ projectSpec(site content.Site, p content.Project) {
+	<article id={ projectAnchor(p) } class="grid scroll-mt-32 gap-8 border-t border-line py-10 target:bg-accent/5 lg:grid-cols-[1fr_1fr] lg:gap-16">
+		<div>
+			<h3 class="font-mono text-2xl font-medium tracking-tight text-ink">{ p.Name }</h3>
+			<p class="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink/85">{ p.Desc }</p>
+			@externalLink(p.URL, p.LinkLabel)
+		</div>
+		<dl class="divide-y divide-line self-start border-b border-line lg:-mt-3.5">
+			@spec("Language") {
+				@language(p.Lang)
+			}
+			@spec("Layers") {
+				<span class="flex flex-wrap gap-x-3 gap-y-1">
+					for _, l := range layerNames(site, p) {
+						<a href={ templ.URL("/#layer-" + l.ID) } class="text-accent underline-offset-4 hover:underline">{ l.Name }</a>
+					}
+				</span>
+			}
+			if len(p.Tags) > 0 {
+				@spec("Built with") {
+					{ strings.Join(p.Tags, ", ") }
+				}
+			}
+		</dl>
+	</article>
+}
+
+templ spec(label string) {
+	<div class="grid grid-cols-[7rem_1fr] gap-4 py-3.5 text-[0.9375rem]">
+		<dt class="text-faint">{ label }</dt>
+		<dd class="text-ink">
+			{ children... }
+		</dd>
+	</div>
 }

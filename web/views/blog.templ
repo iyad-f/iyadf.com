@@ -4,7 +4,9 @@
 package views
 
 import (
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/iyadzargar/iyadzargar.com/internal/content"
 )
@@ -15,91 +17,214 @@ func postPath(p content.Post) string { return "/blog/" + p.Slug }
 // readingTime is a post's reading time as shown to visitors.
 func readingTime(p content.Post) string { return strconv.Itoa(p.ReadingTime) + " min read" }
 
+// yearGroup is the posts from one year, newest first.
+type yearGroup struct {
+	year  int
+	posts []content.Post
+}
+
+// byYear groups posts, already newest first, by the year they were published.
+func byYear(posts []content.Post) []yearGroup {
+	var out []yearGroup
+	for _, p := range posts {
+		y := p.Date.Year()
+		if len(out) == 0 || out[len(out)-1].year != y {
+			out = append(out, yearGroup{year: y})
+		}
+		out[len(out)-1].posts = append(out[len(out)-1].posts, p)
+	}
+	return out
+}
+
 templ Blog(site content.Site) {
 	@Base(site.Owner, "Blog", "blog") {
-		@pageShell(true) {
-			@eyebrow("Notes from the layer underneath")
-			<h1 class="mt-6 font-mono text-3xl font-bold tracking-tight text-ink sm:text-5xl">
-				Writing
-			</h1>
-			<p class="mt-4 max-w-2xl text-lg leading-relaxed text-ink/80">
-				Deep dives into systems, compilers and whatever I am taking apart at the moment.
-			</p>
+		@container() {
+			@pageHeader("Blog", "Notes on systems, compilers, and whatever I'm taking apart at the moment.") {
+				<div class="mt-6">
+					@rssLink()
+				</div>
+			}
 			if len(site.Posts) == 0 {
-				<p class="mt-16 font-mono text-sm text-muted">Nothing here yet. The first post is on its way.</p>
+				@blogEmpty()
 			} else {
-				<ol class="mt-12 divide-y divide-line border-y border-line">
-					for _, p := range site.Posts {
-						<li>
-							@postItem(p)
-						</li>
-					}
-				</ol>
+				@leadPost(site.Posts[0])
+				if len(site.Posts) > 1 {
+					@archive(site.Posts[1:])
+				}
 			}
 		}
 	}
 }
 
-templ postItem(p content.Post) {
-	<article class="group relative py-8">
+templ rssLink() {
+	<a href="/blog/feed.xml" class={ btnClass(btnGhost) }>
+		<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M4 11a9 9 0 0 1 9 9"></path>
+			<path d="M4 4a16 16 0 0 1 16 16"></path>
+			<circle cx="5" cy="19" r="1"></circle>
+		</svg>
+		Subscribe via RSS
+	</a>
+}
+
+templ blogEmpty() {
+	<div class="relative overflow-hidden rounded-3xl bg-sunken px-6 py-20 text-center sm:py-28">
+		<p class="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">The first post is on its way.</p>
+		<p class="mx-auto mt-4 max-w-[46ch] text-lg leading-relaxed text-muted">
+			Subscribe to the feed above to get it when it lands. Until then, the projects say most of what I'd write about.
+		</p>
+		<div class="mt-8 flex justify-center">
+			@chevronLink("/projects") {
+				Browse projects
+			}
+		</div>
+	</div>
+}
+
+// leadPost gives the newest post the top of the page.
+templ leadPost(p content.Post) {
+	<article class="group relative rounded-3xl bg-sunken p-8 sm:p-12">
 		@postMeta(p)
-		<h2 class="mt-3 font-mono text-xl font-bold text-ink transition-colors group-hover:text-signal sm:text-2xl">
-			{ p.Title }
+		<h2 class="mt-4 max-w-[24ch] text-3xl leading-tight font-semibold tracking-[-0.025em] text-ink sm:text-5xl">
+			<a href={ templ.URL(postPath(p)) } class="after:absolute after:inset-0 after:rounded-3xl">{ p.Title }</a>
 		</h2>
-		<p class="mt-3 max-w-3xl leading-relaxed text-muted">{ p.Summary }</p>
-		@postTags(p)
-		<a
-			href={ templ.URL(postPath(p)) }
-			class="absolute inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-			aria-label={ p.Title }
-		></a>
+		<p class="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted sm:text-xl">{ p.Summary }</p>
+		<span class="mt-8 inline-flex items-center gap-1 text-lg text-accent">
+			<span class="underline-offset-4 group-hover:underline">Read the post</span>
+			<svg aria-hidden="true" class="size-4 translate-y-px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="m9 18 6-6-6-6"></path>
+			</svg>
+		</span>
 	</article>
 }
 
-// postMeta is the date and reading time line, flagged when the post is a draft.
-templ postMeta(p content.Post) {
-	<p class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-label text-muted">
-		<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("January 2, 2006") }</time>
-		<span aria-hidden="true">·</span>
-		<span>{ readingTime(p) }</span>
-		if p.Draft {
-			<span class="rounded-full border border-term-warn/40 px-2 py-0.5 text-term-warn">Draft</span>
+// archive lists every other post, grouped by year.
+templ archive(posts []content.Post) {
+	<div class="mt-20">
+		for _, g := range byYear(posts) {
+			<section class="grid gap-4 border-t border-line pt-6 pb-10 sm:grid-cols-[10rem_1fr] sm:gap-10">
+				<h2 class="text-2xl font-semibold tracking-tight text-faint tabular-nums sm:sticky sm:top-24 sm:self-start">{ strconv.Itoa(g.year) }</h2>
+				<ol class="divide-y divide-line">
+					for _, p := range g.posts {
+						<li>
+							@archiveRow(p)
+						</li>
+					}
+				</ol>
+			</section>
 		}
-	</p>
+	</div>
 }
 
-templ postTags(p content.Post) {
-	if len(p.Tags) > 0 {
-		<div class="mt-5 flex flex-wrap gap-2">
-			for _, t := range p.Tags {
-				@tag(t)
+templ archiveRow(p content.Post) {
+	<article class="group relative flex flex-col gap-1 py-4 first:pt-0 sm:flex-row sm:items-baseline sm:gap-6">
+		<time datetime={ p.Date.Format("2006-01-02") } class="w-16 shrink-0 text-sm text-faint tabular-nums">{ p.Date.Format("Jan 2") }</time>
+		<h3 class="flex-1 text-lg text-ink group-hover:text-accent">
+			<a href={ templ.URL(postPath(p)) } class="after:absolute after:inset-0">{ p.Title }</a>
+			if p.Draft {
+				<span class="ml-2 rounded-md border border-warn/40 px-1.5 py-0.5 align-middle text-xs text-warn">Draft</span>
 			}
-		</div>
-	}
+		</h3>
+		<span class="text-sm text-faint">{ readingTime(p) }</span>
+	</article>
 }
 
-templ Post(o content.Owner, p content.Post) {
-	@layout(o, page{section: p.Title, current: "blog", description: p.Summary, path: postPath(p), article: true}) {
-		@pageShell(true) {
-			<article class="mx-auto max-w-3xl">
-				<a href="/blog" class="inline-flex items-center gap-2 font-mono text-sm text-muted transition-colors hover:text-ink">
+// postItem is a post in a list, used by the home page.
+templ postItem(p content.Post) {
+	<article class="group relative grid gap-2 py-7 sm:grid-cols-[13rem_1fr] sm:gap-10">
+		<div class="text-sm text-faint tabular-nums">
+			<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("Jan 2, 2006") }</time>
+		</div>
+		<div>
+			<h3 class="text-xl font-medium text-ink group-hover:text-accent">
+				<a href={ templ.URL(postPath(p)) } class="after:absolute after:inset-0 after:rounded-lg">{ p.Title }</a>
+			</h3>
+			<p class="mt-2 max-w-[62ch] leading-relaxed text-muted">{ p.Summary }</p>
+			<p class="mt-3 text-sm text-faint">{ readingTime(p) }</p>
+		</div>
+	</article>
+}
+
+// postMeta is the date, reading time, and tags of a post.
+templ postMeta(p content.Post) {
+	<div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-faint tabular-nums">
+		<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("January 2, 2006") }</time>
+		<span>{ readingTime(p) }</span>
+		if len(p.Tags) > 0 {
+			<span>{ strings.Join(p.Tags, ", ") }</span>
+		}
+		if p.Draft {
+			<span class="rounded-md border border-warn/40 px-1.5 py-0.5 text-xs text-warn">Draft</span>
+		}
+	</div>
+}
+
+// neighbours returns the newer and older posts around p, if any.
+func neighbours(posts []content.Post, p content.Post) (newer, older *content.Post) {
+	i := slices.IndexFunc(posts, func(q content.Post) bool { return q.Slug == p.Slug })
+	if i < 0 {
+		return nil, nil
+	}
+	if i > 0 {
+		newer = &posts[i-1]
+	}
+	if i < len(posts)-1 {
+		older = &posts[i+1]
+	}
+	return newer, older
+}
+
+templ Post(site content.Site, p content.Post) {
+	@layout(site.Owner, page{section: p.Title, current: "blog", description: p.Summary, path: postPath(p), article: true}) {
+		@container() {
+			<article class="mx-auto max-w-[44rem] pt-10 sm:pt-16">
+				<a href="/blog" class="-ml-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-muted transition-colors hover:bg-fill hover:text-ink">
 					<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-						<path d="M19 12H5"></path>
-						<path d="m12 19-7-7 7-7"></path>
+						<path d="m15 18-6-6 6-6"></path>
 					</svg>
 					All posts
 				</a>
-				<header class="mt-10">
+				<header class="mt-10 pb-10">
 					@postMeta(p)
-					<h1 class="mt-4 font-mono text-3xl font-bold tracking-tight text-ink sm:text-4xl">{ p.Title }</h1>
-					<p class="mt-4 text-lg leading-relaxed text-ink/80">{ p.Summary }</p>
-					@postTags(p)
+					<h1 class="mt-5 text-4xl leading-[1.1] font-semibold tracking-[-0.03em] text-ink sm:text-[3.25rem]">{ p.Title }</h1>
+					<p class="mt-5 text-xl leading-relaxed text-muted">{ p.Summary }</p>
 				</header>
 				@codeStyles()
-				<div class="prose mt-12 max-w-none border-t border-line pt-12">
+				<div class="prose max-w-none border-t border-line pt-10">
 					@postBody(p)
 				</div>
+				@postFooter(site, p)
 			</article>
 		}
 	}
+}
+
+// postFooter closes a post with the posts around it and a way to follow along.
+templ postFooter(site content.Site, p content.Post) {
+	{{ newer, older := neighbours(site.Posts, p) }}
+	<footer class="mt-16 border-t border-line pt-10">
+		if newer != nil || older != nil {
+			<nav aria-label="More posts" class="grid gap-4 sm:grid-cols-2">
+				if older != nil {
+					@neighbourLink("Older", *older, false)
+				} else {
+					<span class="hidden sm:block"></span>
+				}
+				if newer != nil {
+					@neighbourLink("Newer", *newer, true)
+				}
+			</nav>
+		}
+		<div class="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl bg-sunken p-6 sm:flex-row sm:items-center">
+			<p class="text-ink">Get new posts in your feed reader.</p>
+			@rssLink()
+		</div>
+	</footer>
+}
+
+templ neighbourLink(label string, p content.Post, alignEnd bool) {
+	<a href={ templ.URL(postPath(p)) } class={ "group rounded-2xl border border-line p-5 transition-colors hover:border-line-strong hover:bg-fill", templ.KV("sm:text-right", alignEnd) }>
+		<span class="text-sm text-faint">{ label }</span>
+		<span class="mt-1 block font-medium text-ink group-hover:text-accent">{ p.Title }</span>
+	</a>
 }

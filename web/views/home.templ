@@ -3,93 +3,551 @@
 
 package views
 
-import "github.com/iyadzargar/iyadzargar.com/internal/content"
+import (
+	"strconv"
+	"strings"
+
+	"github.com/iyadzargar/iyadzargar.com/internal/content"
+)
+
+// recentPosts returns up to n of the newest posts.
+func recentPosts(site content.Site, n int) []content.Post {
+	if len(site.Posts) < n {
+		return site.Posts
+	}
+	return site.Posts[:n]
+}
+
+// firstName is the owner's first name.
+func firstName(o content.Owner) string {
+	first, _, _ := strings.Cut(o.Name, " ")
+	return first
+}
+
+// layerCount is "Layer 3 of 9".
+func layerCount(i, n int) string {
+	return "Layer " + strconv.Itoa(i+1) + " of " + strconv.Itoa(n)
+}
 
 templ Home(site content.Site) {
 	@Base(site.Owner, "", "home") {
-		@hero(site.Owner)
-		@featured(site)
+		@story(site)
+		@about(site)
+		if len(site.Posts) > 0 {
+			@recentPostsSection(site)
+		}
+		@closing(site.Owner)
 	}
 }
 
-templ hero(o content.Owner) {
-	<section class="flex min-h-[calc(100svh-var(--spacing-nav))] items-start pt-12 sm:pt-14 lg:items-center lg:pt-0">
-		<div class="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-2">
-			<div>
-				@eyebrow("Backend and systems engineer")
-				<h1 class="mt-6 font-mono text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-6xl">
-					<span data-text={ o.Name }>{ o.Name }</span><span class="caret">_</span>
-				</h1>
-				<p class="mt-6 max-w-lg text-lg leading-relaxed text-ink/80">
-					For the love of computer science, from raw sockets to distributed systems.
-				</p>
-				<div class="mt-10 flex flex-wrap gap-3">
-					@button(btnPrimary, "/projects") {
-						View projects
-						<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M5 12h14"></path>
-							<path d="m12 5 7 7-7 7"></path>
-						</svg>
-					}
-					@button(btnGhost, "/contact") {
-						Get in touch
-					}
+// story is the hero and the walk down the stack as one piece. On wide screens
+// the exploded stack is pinned on the right while the intro and each layer
+// scroll past on the left, and the slab for the layer in view slides out.
+templ story(site content.Site) {
+	<div id="story" class="relative">
+		<div id="story-pin" aria-hidden="true" class="pointer-events-none absolute inset-0 z-10 hidden lg:block">
+			<div class="mx-auto h-full w-full max-w-5xl px-5 sm:px-8">
+				<div class="ml-auto h-full w-[44%]">
+					<div class="sticky top-nav flex h-[calc(100svh-var(--spacing-nav))] items-center justify-center">
+						@explodedStack(site, true)
+					</div>
 				</div>
 			</div>
-			<div class="mt-4 lg:mt-0">
-				@terminalCard()
-			</div>
 		</div>
+		@hero(site)
+		for i, l := range site.Layers {
+			@layerSection(site, l, i)
+		}
+	</div>
+}
+
+templ hero(site content.Site) {
+	<section id="intro" data-intro class="lg:flex lg:min-h-[calc(100svh-var(--spacing-nav))] lg:items-center">
+		@container() {
+			<div class="py-16 sm:py-24 lg:w-[56%] lg:py-20">
+				<h1 class="max-w-[16ch] text-5xl leading-[1.03] font-semibold tracking-[-0.04em] text-ink sm:text-7xl lg:text-[3.75rem] xl:text-[4rem]">
+					Backends, and the systems underneath them.
+				</h1>
+				<p class="mt-7 max-w-[44ch] text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed">
+					I'm { firstName(site.Owner) }, a backend and systems engineer in { site.Owner.Location }. I like the layer underneath: how bytes leave a socket, what a database does beneath a query, how code becomes something a CPU runs.
+				</p>
+				<div class="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
+					@button(btnPrimary, "#layer-"+site.Layers[0].ID) {
+						Take the stack apart
+					}
+					@chevronLink("#about") {
+						More about me
+					}
+				</div>
+				<p class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-faint">
+					<span class="inline-flex items-center gap-2"><span class="size-3 rounded-[3px] bg-ink/80"></span>Public project</span>
+					<span class="inline-flex items-center gap-2"><span class="size-3 rounded-[3px] border border-dashed border-faint"></span>No public project yet</span>
+				</p>
+			</div>
+			<div class="pb-8 lg:hidden">
+				@explodedStack(site, false)
+			</div>
+		}
 	</section>
 }
 
-templ terminalCard() {
-	<div class="relative">
-		<div aria-hidden="true" class="pointer-events-none absolute -inset-8 rounded-full bg-term-glow opacity-60 blur-3xl"></div>
-		<div class="relative overflow-hidden rounded-xl border border-line bg-term-bg shadow-2xl shadow-black/50">
-			<div class="flex items-center gap-2 border-b border-term-line px-4 py-3">
-				<span class="size-3 rounded-full bg-term-danger"></span>
-				<span class="size-3 rounded-full bg-term-warn"></span>
-				<span class="size-3 rounded-full bg-term-ok"></span>
-				<span class="ml-2 font-mono text-xs text-term-dim">iyadzargar.com - zsh</span>
-				<button
-					id="term-toggle"
-					type="button"
-					class="ml-auto flex cursor-pointer items-center gap-1.5 rounded border border-term-line px-2 py-1 font-mono text-[11px] leading-none text-term-text transition-colors hover:border-term-dim hover:text-term-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-				>
-					<span id="term-dot" class="relative top-px size-1.5 rounded-full bg-term-ok"></span>
-					<span id="term-label">stop</span>
-				</button>
-			</div>
-			<div id="term" class="term-scroll h-96 overflow-y-auto px-5 py-4 font-mono text-xs leading-6 text-term-text"></div>
+// explodedStack is an exploded isometric view of the stack, one slab per layer,
+// hardware at the bottom. Layers with no public project are drawn as outlines. The
+// pinned copy on wide screens is decorative, the inline copy links each slab
+// to its layer.
+templ explodedStack(site content.Site, pinned bool) {
+	<div class={ "iso-scene", templ.KV("is-pinned", pinned) } id={ isoID(pinned) }>
+		<div class="iso">
+			for i := len(site.Layers) - 1; i >= 0; i-- {
+				{{ l := site.Layers[i] }}
+				{{ empty := len(site.ProjectsAt(l.ID)) == 0 }}
+				if pinned {
+					<a
+						href={ templ.URL("#layer-" + l.ID) }
+						tabindex="-1"
+						class={ "slab pointer-events-auto", templ.KV("is-empty", empty) }
+						data-i={ strconv.Itoa(len(site.Layers) - 1 - i) }
+						data-slab={ l.ID }
+					>
+						<span class="slab-label">{ l.Name }</span>
+					</a>
+				} else {
+					<a
+						href={ templ.URL("#layer-" + l.ID) }
+						class={ "slab", templ.KV("is-empty", empty) }
+						data-i={ strconv.Itoa(len(site.Layers) - 1 - i) }
+					>
+						<span class="slab-label">{ l.Name }</span>
+					</a>
+				}
+			}
 		</div>
 	</div>
 }
 
-templ featured(site content.Site) {
-	<section>
-		<div class="mx-auto max-w-6xl px-6 py-24 sm:py-32">
-			<div class="flex items-end justify-between gap-6">
-				<div>
-					<h2 class="font-mono text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-						Featured work
-					</h2>
-					<p class="mt-4 max-w-xl text-xl leading-relaxed text-ink/80">
-						A glimpse into my latest projects and explorations.
+// isoID names the pinned stack so app.js can drive it.
+func isoID(pinned bool) string {
+	if pinned {
+		return "iso"
+	}
+	return "iso-inline"
+}
+
+// chevronLink is a text link with a trailing chevron, for secondary actions.
+templ chevronLink(href string) {
+	<a href={ templ.URL(href) } class="group inline-flex min-h-11 items-center gap-1 text-lg text-accent">
+		<span class="underline-offset-4 group-hover:underline">
+			{ children... }
+		</span>
+		<svg aria-hidden="true" class="size-4 translate-y-px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m9 18 6-6-6-6"></path>
+		</svg>
+	</a>
+}
+
+templ layerSection(site content.Site, l content.Layer, i int) {
+	{{ projects := site.ProjectsAt(l.ID) }}
+	<section
+		id={ "layer-" + l.ID }
+		data-layer={ l.ID }
+		data-depth={ strconv.Itoa(i) }
+		class="depth scroll-mt-16"
+	>
+		@container() {
+			<div
+				class={
+					"reveal lg:w-[52%]",
+					templ.KV("py-24 sm:py-32", len(projects) > 0),
+					templ.KV("py-20 sm:py-24", len(projects) == 0),
+				}
+			>
+				<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-faint tabular-nums">
+					{ layerCount(i, len(site.Layers)) }
+				</p>
+				<h2 class={ "mt-2 font-semibold tracking-[-0.04em] text-ink", templ.KV("text-5xl sm:text-7xl", len(projects) > 0), templ.KV("text-4xl sm:text-5xl", len(projects) == 0) }>{ l.Name }</h2>
+				<p class="mt-3 text-xl font-medium text-ink sm:text-2xl">{ l.What }</p>
+				<p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted">{ l.Blurb }</p>
+				if len(projects) == 0 {
+					<p class="mt-8 inline-flex items-center gap-2.5 rounded-full border border-dashed border-line-strong px-4 py-2 text-sm text-muted">
+						No public project at this layer yet
 					</p>
-				</div>
-				<a href="/projects" class="hidden shrink-0 font-mono text-sm text-signal transition-opacity hover:opacity-80 sm:inline">
-					All projects →
-				</a>
-			</div>
-			<div class="mt-12 grid gap-6 sm:grid-cols-2">
-				for _, p := range site.Featured() {
-					@projectCard(p)
+				} else {
+					<div class="mt-8">
+						<p class="text-sm text-faint">Built at this layer</p>
+						<ul class="mt-3 flex flex-wrap gap-2">
+							for _, p := range projects {
+								<li>
+									<a href={ templ.URL("/projects#" + projectAnchor(p)) } class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-fill-strong px-3.5 font-mono text-sm text-ink transition-colors hover:text-accent">
+										<span class={ "size-2 rounded-full", langDotClass(p.Lang) } aria-hidden="true"></span>
+										{ p.Name }
+									</a>
+								</li>
+							}
+						</ul>
+					</div>
+					<div class="reveal-late mt-12">
+						@layerExhibit(l.ID)
+					</div>
 				}
 			</div>
-			<a href="/projects" class="mt-8 inline-block font-mono text-sm text-signal transition-opacity hover:opacity-80 sm:hidden">
-				All projects →
-			</a>
+		}
+	</section>
+}
+
+// externalLink is an accent link that opens in a new tab.
+templ externalLink(href, label string) {
+	<a href={ templ.URL(href) } target="_blank" rel="noopener noreferrer" class="group mt-3 inline-flex min-h-9 items-center gap-1 font-medium text-accent">
+		<span class="underline-offset-4 group-hover:underline">{ label }</span>
+		<svg aria-hidden="true" class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M7 17 17 7"></path>
+			<path d="M8 7h9v9"></path>
+		</svg>
+		<span class="sr-only">(opens in a new tab)</span>
+	</a>
+}
+
+// layerExhibit is the visual for each layer, drawn from the project that lives there.
+templ layerExhibit(id string) {
+	switch id {
+		case "system":
+			@exhibitIDs()
+		case "service":
+			@exhibitStats()
+		case "protocol":
+			@exhibitTerminal("bolt answering a keep-alive request. Illustrative.", []termLine{
+				{text: "GET /blog HTTP/1.1", tone: "in"},
+				{text: "Host: iyadzargar.com", tone: "in"},
+				{text: "Connection: keep-alive", tone: "in"},
+				{text: "", tone: ""},
+				{text: "HTTP/1.1 200 OK", tone: "out"},
+				{text: "Content-Type: text/html; charset=utf-8", tone: "dim"},
+				{text: "Transfer-Encoding: chunked", tone: "dim"},
+				{text: "Connection: keep-alive", tone: "dim"},
+			})
+		case "transport":
+			@exhibitTerminal("rkv answering a stock redis-cli over TCP. Illustrative.", []termLine{
+				{text: "$ redis-cli", tone: "in"},
+				{text: "127.0.0.1:6379> SET layer transport", tone: "in"},
+				{text: "OK", tone: "out"},
+				{text: "127.0.0.1:6379> GET layer", tone: "in"},
+				{text: "\"transport\"", tone: "out"},
+				{text: "127.0.0.1:6379> PING", tone: "in"},
+				{text: "PONG", tone: "out"},
+			})
+		case "kernel":
+			@exhibitTerminal("The syscalls behind one PING to rkv on macOS. Illustrative.", []termLine{
+				{text: "kqueue()                                 = 3", tone: "dim"},
+				{text: "socket(AF_INET, SOCK_STREAM, 0)          = 4", tone: "dim"},
+				{text: "bind(4, {0.0.0.0:6379}, 16)              = 0", tone: "dim"},
+				{text: "listen(4, 1024)                          = 0", tone: "dim"},
+				{text: "kevent(3, [4: EVFILT_READ], 1, ...)      = 1", tone: "in"},
+				{text: "accept(4, ...)                           = 5", tone: "in"},
+				{text: "read(5, \"*1\\r\\n$4\\r\\nPING\\r\\n\", 4096)    = 14", tone: "in"},
+				{text: "write(5, \"+PONG\\r\\n\", 7)                 = 7", tone: "out"},
+			})
+		case "compiler":
+			@exhibitCompiler()
+		case "machine":
+			@exhibitMachine()
+	}
+}
+
+// termLine is one line of a terminal exhibit. Tone picks its color.
+type termLine struct {
+	text string
+	tone string // in, out, dim, or empty for a blank line
+}
+
+// termTone maps a terminal line's tone to its color class.
+func termTone(t string) string {
+	switch t {
+	case "in":
+		return "text-[#f5f5f7]"
+	case "out":
+		return "text-[#64b5ff]"
+	default:
+		return "text-[#98989d]"
+	}
+}
+
+// panelDark is the frame for exhibits that look like a terminal.
+const panelDark = "overflow-hidden rounded-2xl bg-[#1d1d1f] dark:border dark:border-white/10 dark:bg-[#0d0d0e]"
+
+templ exhibitTerminal(caption string, lines []termLine) {
+	<figure>
+		<div class={ panelDark }>
+			<div class="flex items-center gap-2 border-b border-white/8 px-4 py-3">
+				<span class="size-2.5 rounded-full bg-white/15"></span>
+				<span class="size-2.5 rounded-full bg-white/15"></span>
+				<span class="size-2.5 rounded-full bg-white/15"></span>
+			</div>
+			<pre class="overflow-x-auto px-5 py-5 font-mono text-[0.8125rem] leading-7">
+				<code>
+					for _, ln := range lines {
+						<span class={ "block min-h-7 whitespace-pre", termTone(ln.tone) }>{ ln.text }</span>
+					}
+				</code>
+			</pre>
 		</div>
+		<figcaption class="mt-3 text-sm text-faint">{ caption }</figcaption>
+	</figure>
+}
+
+// exhibitCompiler shows brainfuck.zig's run folding pass and what it buys on
+// mandelbrot.bf, drawn to scale.
+templ exhibitCompiler() {
+	<figure class="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+		<div class="grid gap-3 font-mono text-sm sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-5">
+			<span class="text-faint">source</span>
+			<span class="text-ink">+++++&gt;&gt;--</span>
+			<span class="text-faint">IR</span>
+			<span class="flex flex-wrap gap-2">
+				<span class="rounded-md bg-accent/15 px-2 py-0.5 text-accent">Add(5)</span>
+				<span class="rounded-md bg-accent/15 px-2 py-0.5 text-accent">Move(2)</span>
+				<span class="rounded-md bg-accent/15 px-2 py-0.5 text-accent">Add(-2)</span>
+			</span>
+		</div>
+		<div class="mt-8 border-t border-line pt-7">
+			<p class="text-6xl font-semibold tracking-[-0.04em] text-ink tabular-nums">16&times;</p>
+			<p class="mt-1 text-lg text-muted">faster on mandelbrot.bf</p>
+			<div class="mt-6 space-y-5">
+				@benchRow("Tree-walking interpreter", "9.2 s", "bench-slow bg-faint/50")
+				@benchRow("JIT to AArch64, with run folding", "0.56 s", "bench-fast bg-accent")
+			</div>
+		</div>
+		<figcaption class="mt-6 text-sm text-faint">Run folding collapses repeated instructions into one. Timings from the brainfuck.zig README, bars to scale.</figcaption>
+	</figure>
+}
+
+templ benchRow(label, value, bar string) {
+	<div>
+		<div class="flex items-baseline justify-between gap-4 text-sm">
+			<span class="text-muted">{ label }</span>
+			<span class="font-mono whitespace-nowrap text-ink tabular-nums">{ value }</span>
+		</div>
+		<div class="mt-2 h-3 rounded-full bg-fill-strong">
+			<div class={ "bench-bar h-3 rounded-full", bar }></div>
+		</div>
+	</div>
+}
+
+// asmLine is one emitted AArch64 instruction with its little-endian bytes.
+type asmLine struct {
+	offset, bytes, asm, from string
+}
+
+// emitted is what Add(5) and Move(2) become, with the tape pointer in x19. The
+// encodings are real: ldrb 0x39400269, add 0x11001529, strb 0x39000269, and
+// add (64-bit) 0x91000a73.
+var emitted = []asmLine{
+	{offset: "00", bytes: "69 02 40 39", asm: "ldrb w9, [x19]", from: "Add(5)"},
+	{offset: "04", bytes: "29 15 00 11", asm: "add  w9, w9, #5", from: ""},
+	{offset: "08", bytes: "69 02 00 39", asm: "strb w9, [x19]", from: ""},
+	{offset: "0c", bytes: "73 0a 00 91", asm: "add  x19, x19, #2", from: "Move(2)"},
+}
+
+// exhibitMachine is the same IR as machine code, bytes and all.
+templ exhibitMachine() {
+	<figure>
+		<div class={ panelDark }>
+			<div class="flex items-center justify-between border-b border-white/8 px-5 py-3 font-mono text-xs text-[#98989d]">
+				<span>MAP_JIT page, AArch64</span>
+				<span>4 instructions, 16 bytes</span>
+			</div>
+			<div class="overflow-x-auto px-5 py-4">
+				<table class="w-full font-mono text-[0.8125rem] leading-8 whitespace-nowrap">
+					<thead class="sr-only">
+						<tr><th>Offset</th><th>Bytes</th><th>Instruction</th><th>From</th></tr>
+					</thead>
+					<tbody>
+						for _, ln := range emitted {
+							<tr>
+								<td class="pr-5 text-[#6e6e73]">{ ln.offset }</td>
+								<td class="pr-6 text-[#64b5ff]">{ ln.bytes }</td>
+								<td class="pr-6 text-[#f5f5f7]">{ ln.asm }</td>
+								<td class="text-right text-[#98989d]">{ ln.from }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+		<figcaption class="mt-3 text-sm text-faint">Add(5) and Move(2) as AArch64, tape pointer in x19. Illustrative register choice, real encodings.</figcaption>
+	</figure>
+}
+
+// exhibitStats is Meko's usage, the service layer's proof that it stays up.
+templ exhibitStats() {
+	<figure class="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+		<dl class="grid grid-cols-2 gap-x-6 gap-y-8">
+			<div class="col-span-2">
+				<dt class="text-muted">Discord servers running Meko</dt>
+				<dd class="mt-1 text-6xl font-semibold tracking-[-0.04em] text-ink tabular-nums sm:text-7xl">6,300+</dd>
+			</div>
+			<div>
+				<dt class="text-sm text-muted">Active users</dt>
+				<dd class="mt-1 text-3xl font-semibold tracking-tight text-ink tabular-nums">15K+</dd>
+			</div>
+			<div>
+				<dt class="text-sm text-muted">Commands run</dt>
+				<dd class="mt-1 text-3xl font-semibold tracking-tight text-ink tabular-nums">340K+</dd>
+			</div>
+		</dl>
+	</figure>
+}
+
+// exhibitIDs sketches how a Sonyflake ID packs into a 64 bit integer: the top
+// bit is always 0 so the ID stays a positive int64, then 39 bits of time, 8 of
+// sequence, and 16 for the machine. The example IDs, shown as the plain integers
+// Sonyflake returns, decode to 2026-11-27 with its default start time of
+// 2014-09-01: one tick, worker 1 issuing sequence 1 and 2, worker 2 issuing
+// sequence 1.
+templ exhibitIDs() {
+	<figure>
+		<div class="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+			<p class="text-sm text-muted">One ID, 64 bits</p>
+			<div class="mt-4 flex h-14 overflow-hidden rounded-xl font-mono text-xs sm:text-sm">
+				<div class="flex w-6 shrink-0 items-center justify-center bg-fill-strong text-muted" title="Sign bit, always 0">0</div>
+				<div class="flex flex-[39] items-center justify-center bg-accent text-on-accent">time</div>
+				<div class="flex flex-[8] items-center justify-center bg-accent/55 text-ink">seq</div>
+				<div class="flex flex-[16] items-center justify-center bg-accent/25 text-ink">machine</div>
+			</div>
+			<div class="mt-6 divide-y divide-line font-mono text-sm tabular-nums">
+				@sampleID("worker 1", "seq 1, machine 1", "647949503692865537")
+				@sampleID("worker 1", "seq 2, machine 1", "647949503692931073")
+				@sampleID("worker 2", "seq 1, machine 2", "647949503692865538")
+			</div>
+		</div>
+		<figcaption class="mt-3 text-sm text-faint">Two workers, same 10 ms tick, no coordinator, no collisions. Illustrative IDs.</figcaption>
+	</figure>
+}
+
+// sampleID is one example ID with the worker that made it and its decoded fields.
+templ sampleID(worker, fields, id string) {
+	<p class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+		<span class="flex flex-col">
+			<span class="text-muted">{ worker }</span>
+			<span class="text-xs text-faint">{ fields }</span>
+		</span>
+		<span class="text-ink">{ id }</span>
+	</p>
+}
+
+// about is the home page's longer introduction, where /about now points.
+templ about(site content.Site) {
+	<section id="about" class="scroll-mt-16 pt-20 sm:pt-28">
+		@container() {
+			<h2 class="text-5xl font-semibold tracking-[-0.035em] text-ink sm:text-7xl">About me</h2>
+			<div class="mt-12 grid gap-14 lg:grid-cols-[1fr_18rem] lg:gap-20">
+				<div class="max-w-[62ch]">
+					<div class="space-y-5 text-lg leading-relaxed text-ink/90 sm:text-xl sm:leading-relaxed">
+						for _, para := range site.About.Bio {
+							<p>{ para }</p>
+						}
+					</div>
+					<figure class="mt-12 border-l-2 border-accent pl-6">
+						<blockquote class="text-xl leading-relaxed text-ink">
+							&ldquo;Computer science is no more about computers than astronomy is about telescopes.&rdquo;
+						</blockquote>
+						<figcaption class="mt-3 text-sm text-muted">Edsger W. Dijkstra</figcaption>
+					</figure>
+				</div>
+				<aside>
+					<dl class="divide-y divide-line border-y border-line">
+						@fact("Based in") {
+							{ site.Owner.Location }
+						}
+						if site.Owner.Pronouns != "" {
+							@fact("Pronouns") {
+								{ site.Owner.Pronouns }
+							}
+						}
+						@fact("Programming for") {
+							The better part of a decade
+						}
+						@fact("Projects") {
+							<a href="/projects" class="text-accent underline-offset-4 hover:underline">{ strconv.Itoa(len(site.Projects)) } on the projects page</a>
+						}
+						@fact("Elsewhere") {
+							<span class="flex gap-4">
+								<a href={ templ.URL(site.Owner.GitHubURL()) } target="_blank" rel="noopener noreferrer" class="text-accent underline-offset-4 hover:underline">GitHub</a>
+								<a href={ templ.URL(site.Owner.MailtoURL()) } class="text-accent underline-offset-4 hover:underline">Email</a>
+							</span>
+						}
+					</dl>
+				</aside>
+			</div>
+			<div class="mt-20">
+				<h3 class="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Toolbox</h3>
+				<dl class="mt-8 grid gap-x-8 gap-y-10 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-5">
+					for _, group := range site.About.SkillGroups {
+						<div>
+							<dt class="font-semibold text-ink">{ group.Category }</dt>
+							<dd class="mt-3">
+								<ul class="space-y-1.5 text-muted">
+									for _, item := range group.Items {
+										<li>{ item }</li>
+									}
+								</ul>
+							</dd>
+						</div>
+					}
+				</dl>
+			</div>
+		}
+	</section>
+}
+
+templ fact(label string) {
+	<div class="py-4">
+		<dt class="text-sm text-faint">{ label }</dt>
+		<dd class="mt-1 text-ink">
+			{ children... }
+		</dd>
+	</div>
+}
+
+templ recentPostsSection(site content.Site) {
+	<section class="pt-24 sm:pt-32">
+		@container() {
+			<div class="flex items-baseline justify-between gap-6">
+				<h2 class="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">From the blog</h2>
+				@chevronLink("/blog") {
+					All posts
+				}
+			</div>
+			<ol class="mt-8 divide-y divide-line border-y border-line">
+				for _, p := range recentPosts(site, 3) {
+					<li>
+						@postItem(p)
+					</li>
+				}
+			</ol>
+		}
+	</section>
+}
+
+templ closing(o content.Owner) {
+	<section class="pt-28 sm:pt-40">
+		@container() {
+			<div class="grid items-end gap-10 border-t border-line pt-14 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+				<h2 class="max-w-[14ch] text-5xl leading-[1.03] font-semibold tracking-[-0.04em] text-ink sm:text-7xl">
+					Got a problem that goes all the way down?
+				</h2>
+				<div class="lg:pb-3">
+					<p class="max-w-[40ch] text-lg leading-relaxed text-muted sm:text-xl">
+						Work, a collaboration, or a question about something on this page. Send me a message.
+					</p>
+					<div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+						@button(btnPrimary, "/contact") {
+							Get in touch
+						}
+						@chevronLink(o.MailtoURL()) {
+							{ o.Email }
+						}
+					</div>
+				</div>
+			</div>
+		}
 	</section>
 }

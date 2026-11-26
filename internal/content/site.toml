@@ -7,6 +7,7 @@ url = "https://iyadzargar.com"
 email = "hello@iyadzargar.com"
 github_username = "iyadzargar"
 location = "Bengaluru, India"
+pronouns = "he/him"
 
 [about]
 bio = [
@@ -34,10 +35,80 @@ items = ["Jenkins", "GitHub Actions", "GitLab CI/CD"]
 category = "Databases"
 items = ["PostgreSQL", "MySQL", "SQLite", "Cassandra", "ScyllaDB", "Redis", "Valkey", "MongoDB"]
 
+# The stack, from many machines down to one CPU, ordered by what runs on top of
+# what: userspace down to the compiler, then the kernel, the instruction set,
+# and the silicon. The home page walks down it in this order.
+#
+# This list is fixed. Each project names the layers it works at, its main one
+# first; a new project maps onto these layers rather than adding one. Topics that
+# cut across every level, such as cryptography, concurrency, or observability,
+# belong in a project's tags, not here.
+
+[[layers]]
+id = "system"
+name = "System"
+what = "Distributed systems"
+blurb = "Many machines agreeing on something with no one in charge. Unique IDs are the smallest honest version of that problem."
+
+[[layers]]
+id = "service"
+name = "Service"
+what = "Backends and APIs"
+blurb = "Auth, rate limits, migrations, and the unglamorous work that keeps a service up for people who never think about it."
+
+[[layers]]
+id = "protocol"
+name = "Protocol"
+what = "HTTP/1.1, RESP2, TLS"
+blurb = "The rules two programs follow to talk to each other. I like writing the parser myself."
+
+[[layers]]
+id = "transport"
+name = "Transport"
+what = "TCP and connections"
+blurb = "Ordered, reliable bytes over an unreliable network, and one thread juggling thousands of connections."
+
+[[layers]]
+id = "network"
+name = "Network"
+what = "IP and routing"
+blurb = "Packets finding their way between machines that have never heard of each other."
+
+[[layers]]
+id = "storage"
+name = "Storage"
+what = "Databases and storage engines"
+blurb = "What a database does beneath a query. Pages, B-trees, write-ahead logs, and the fsync that makes them durable."
+
+[[layers]]
+id = "compiler"
+name = "Compiler"
+what = "Languages, runtimes, and JITs"
+blurb = "Turning text into something faster than the text. Parse it, lower it, fold it, then emit it."
+
+[[layers]]
+id = "kernel"
+name = "Kernel"
+what = "Syscalls, readiness, memory"
+blurb = "The boundary every program crosses to touch the outside world. epoll, kqueue, mmap, and the cost of each trip."
+
+[[layers]]
+id = "machine"
+name = "Machine"
+what = "Instructions and encodings"
+blurb = "Where a program stops being text. Thirty-two bits at a time, written straight into executable memory."
+
+[[layers]]
+id = "hardware"
+name = "Hardware"
+what = "CPUs, caches, silicon"
+blurb = "Pipelines, caches, and branch predictors. The layer that decides how fast everything above it really is."
+
 [[projects]]
 name = "brainfuck.zig"
 desc = "Brainfuck JIT compiler that emits raw AArch64 machine code into MAP_JIT pages. An IR with a run folding pass takes mandelbrot.bf from 9.2s on the tree walking interpreter to 0.56s, about 16x faster."
 lang = "Zig"
+layers = ["compiler", "machine"]
 tags = ["JIT", "AArch64", "Machine code", "IR", "Optimization passes"]
 url = "https://github.com/iyadzargar/brainfuck.zig"
 link_label = "Source"
@@ -47,6 +118,7 @@ featured = true
 name = "rkv"
 desc = "Redis compatible in memory store speaking RESP2 over a single threaded epoll/kqueue reactor via raw libc FFI. No Tokio. Runs unmodified against redis-cli and redis-benchmark."
 lang = "Rust"
+layers = ["transport", "kernel"]
 tags = ["Event loops", "I/O Multiplexing", "epoll", "kqueue", "RESP2", "libc FFI"]
 url = "https://github.com/iyadzargar/rkv"
 link_label = "Source"
@@ -56,6 +128,7 @@ featured = true
 name = "bolt"
 desc = "HTTP/1.1 server on raw TCP sockets, zero net/http. Request parsing, chunked transfer, keep alive, TLS, graceful shutdown, and a chainable middleware system."
 lang = "Go"
+layers = ["protocol", "transport"]
 tags = ["TCP", "HTTP/1.1", "TLS"]
 url = "https://github.com/iyadzargar/bolt"
 link_label = "Source"
@@ -65,8 +138,19 @@ featured = false
 name = "sonyflake"
 desc = "Distributed, Snowflake inspired unique ID generator built for high throughput, low latency concurrent ID generation across threads."
 lang = "Python"
+layers = ["system"]
 tags = ["Distributed systems", "Concurrency", "Threading"]
 url = "https://github.com/iyadzargar/sonyflake"
+link_label = "Source"
+featured = false
+
+[[projects]]
+name = "sonyflake.zig"
+desc = "Zig implementation of Sony's Sonyflake. 39 bit timestamps in 10 ms units, an 8 bit sequence, and a 16 bit machine ID, with a configurable bit layout and concurrency safe ID generation through Zig's Io interface."
+lang = "Zig"
+layers = ["system"]
+tags = ["Distributed systems", "Concurrency", "Zig Io"]
+url = "https://github.com/iyadzargar/sonyflake.zig"
 link_label = "Source"
 featured = false
 
@@ -74,6 +158,7 @@ featured = false
 name = "Meko"
 desc = "Multipurpose Discord bot serving 6,300+ servers and 15K+ active users. PostgreSQL backed, with 161 commands and 340K+ commands run."
 lang = "Python"
+layers = ["service"]
 tags = ["discord.py", "PostgreSQL"]
 url = "https://discord.com/oauth2/authorize?client_id=1168296808741613598&scope=bot"
 link_label = "Add to server"
@@ -83,6 +168,7 @@ featured = false
 name = "Litestar Backend Template"
 desc = "Production ready Litestar API template with token auth, role based access control, rate limiting, and PostgreSQL migrations, containerized with multi stage Docker."
 lang = "Python"
+layers = ["service"]
 tags = ["Litestar", "PostgreSQL", "Redis", "Docker"]
 url = "https://github.com/iyadzargar/litestar-backend-template"
 link_label = "Source"
@@ -92,6 +178,7 @@ featured = false
 name = "iyadzargar.com"
 desc = "The very site you are reading."
 lang = "Go"
+layers = ["service"]
 tags = ["templ", "htmx", "Tailwind", "Caddy", "Distroless"]
 url = "https://github.com/iyadzargar/iyadzargar.com"
 link_label = "Source"
