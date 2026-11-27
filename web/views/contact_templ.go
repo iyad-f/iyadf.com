@@ -447,7 +447,7 @@ func Contact(site content.Site, status string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\"><textarea id=\"message\" name=\"message\" rows=\"7\" required placeholder=\"Tell me a little about it\" class=\"block w-full resize-y bg-transparent px-4 py-3 text-[0.9375rem] leading-relaxed text-ink placeholder:text-faint focus:outline-none\"></textarea></div><div class=\"hidden\" aria-hidden=\"true\"><label for=\"company\">Company</label> <input id=\"company\" name=\"company\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"mt-6\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\"><textarea id=\"message\" name=\"message\" rows=\"7\" required placeholder=\"Tell me a little about it\" class=\"block max-h-[28rem] min-h-44 w-full resize-none bg-transparent field-sizing-content px-4 py-3 text-[0.9375rem] leading-relaxed text-ink placeholder:text-faint focus:outline-none\"></textarea></div><div class=\"hidden\" aria-hidden=\"true\"><label for=\"company\">Company</label> <input id=\"company\" name=\"company\" type=\"text\" tabindex=\"-1\" autocomplete=\"off\"></div><div class=\"mt-6\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
