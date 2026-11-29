@@ -7,20 +7,11 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    # the shared proxy (proxy/, in /srv/caddy) reaches it as iyadzargar-app:8080
+    networks:
+      edge:
+        aliases: [iyadzargar-app]
 
-  caddy:
-    image: ghcr.io/iyadzargar/iyadzargar.com-caddy:${IMAGE_TAG:-latest}
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - app
-
-volumes:
-  caddy_data:
-  caddy_config:
+networks:
+  edge:
+    external: true
