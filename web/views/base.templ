@@ -3,11 +3,7 @@
 
 package views
 
-import (
-	"strings"
-
-	"github.com/iyad-f/iyadzargar.com/internal/content"
-)
+import "github.com/iyadzargar/iyadzargar.com/internal/content"
 
 // page is the metadata that sets one document's head apart.
 type page struct {
@@ -42,12 +38,14 @@ templ Base(o content.Owner, section, current string) {
 
 templ layout(o content.Owner, p page) {
 	<!DOCTYPE html>
-	<html lang="en" class="scroll-smooth">
+	<html lang="en" class="scroll-smooth motion-reduce:scroll-auto">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="description" content={ p.desc(o) }/>
 			<meta name="author" content={ o.Name }/>
+			<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"/>
+			<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
 			<meta property="og:title" content={ pageTitle(o, p.section) }/>
 			<meta property="og:description" content={ p.desc(o) }/>
 			<meta property="og:type" content={ p.ogType() }/>
@@ -59,26 +57,27 @@ templ layout(o content.Owner, p page) {
 				<meta property="og:url" content={ o.URL + p.path }/>
 			}
 			<title>{ pageTitle(o, p.section) }</title>
+			<link rel="alternate" type="application/atom+xml" title={ o.Name + " – Blog" } href="/blog/feed.xml"/>
 			<script>
 				(function () {
 					const t = localStorage.theme;
 					if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
 						document.documentElement.classList.add("dark");
 					}
+					if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+						document.documentElement.classList.add("js-motion");
+					}
 				})();
 			</script>
-			<link rel="preconnect" href="https://fonts.googleapis.com"/>
-			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href="/static/css/styles.css"/>
 			<script defer src="/static/js/htmx.min.js"></script>
 			<script defer src="/static/js/app.js"></script>
 		</head>
-		<body class="flex min-h-svh flex-col bg-surface font-sans text-ink antialiased">
-			<div aria-hidden="true" class="dot-grid pointer-events-none fixed inset-0 -z-10"></div>
+		<body class="flex min-h-svh flex-col bg-surface font-sans text-base text-ink antialiased">
+			<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm">Skip to content</a>
 			@siteHeader(o, p.current)
-			<div id="toast-region" aria-live="polite" class="pointer-events-none fixed right-4 top-[calc(var(--spacing-nav)+1rem)] z-50 flex w-full max-w-xs flex-col gap-2"></div>
-			<main class="flex-1">
+			<div id="toast-region" aria-live="polite" class="pointer-events-none fixed right-4 top-[calc(var(--spacing-nav)+1rem)] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"></div>
+			<main id="main" class="flex-1">
 				{ children... }
 			</main>
 			@siteFooter(o)
@@ -91,84 +90,63 @@ func pageTitle(o content.Owner, section string) string {
 	if section == "" {
 		return o.Name
 	}
-	return section + " · " + o.Name
+	return section + " – " + o.Name
 }
 
-// nameParts splits a name into its first word and the remainder.
-func nameParts(name string) (string, string) {
-	first, rest, _ := strings.Cut(name, " ")
-	return first, rest
-}
-
-// wordmark renders the owner name with the surname accented.
-templ wordmark(o content.Owner) {
-	{{ first, rest := nameParts(o.Name) }}
-	if rest == "" {
-		{ first }
-	} else {
-		{ first + " " }<span class="text-signal">{ rest }</span>
-	}
-}
-
-// eyebrow is the small pulsing dot label that opens each page.
-templ eyebrow(text string) {
-	<p class="flex items-center gap-2.5 font-mono text-xs uppercase tracking-eyebrow text-muted">
-		<span class="inline-block size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none"></span>
-		{ text }
-	</p>
-}
-
-// pageShell is the shared section that wraps each inner page. Pass fill=true on
-// pages with one section so it spans the viewport and keeps the footer below the
-// fold. Pass false when more sections follow.
-templ pageShell(fill bool) {
-	<section
-		class={
-			"mx-auto max-w-6xl px-6 pt-12 pb-24 sm:pt-14 sm:pb-32",
-			templ.KV("min-h-[calc(100svh-var(--spacing-nav))]", fill),
-		}
-	>
+// container is the shared horizontal frame every section aligns to.
+templ container() {
+	<div class="mx-auto w-full max-w-5xl px-5 sm:px-8">
 		{ children... }
-	</section>
+	</div>
+}
+
+// pageHeader opens each inner page: a large title on the left and what the
+// page holds on the right.
+templ pageHeader(title, lead string) {
+	<header class="grid items-end gap-6 pt-16 pb-12 sm:pt-28 sm:pb-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+		<h1 class="text-5xl font-semibold tracking-[-0.04em] text-ink sm:text-7xl lg:text-[5.5rem] lg:leading-none">{ title }</h1>
+		<div class="lg:pb-2">
+			if lead != "" {
+				<p class="max-w-[38ch] text-xl leading-relaxed text-muted sm:text-2xl sm:leading-snug">{ lead }</p>
+			}
+			{ children... }
+		</div>
+	</header>
 }
 
 templ siteHeader(o content.Owner, current string) {
-	<header class="sticky top-0 z-20 border-b border-line bg-surface/80 backdrop-blur-sm">
-		<div class="mx-auto flex h-nav max-w-6xl items-center justify-between px-6">
-			<a href="/" class="font-mono text-xl font-bold tracking-tight text-ink">
-				@wordmark(o)
-			</a>
-			<div class="flex items-center gap-4 sm:gap-6">
-				<nav class="hidden items-center gap-8 font-mono text-base sm:flex">
-					@navItem("/", "Home", "home", current)
-					@navItem("/projects", "Projects", "projects", current)
-					@navItem("/blog", "Blog", "blog", current)
-					@navItem("/about", "About", "about", current)
-					@navItem("/contact", "Contact", "contact", current)
-				</nav>
-				@themeToggle()
-				<button
-					id="nav-toggle"
-					type="button"
-					aria-label="Toggle menu"
-					aria-controls="mobile-menu"
-					aria-expanded="false"
-					class="cursor-pointer rounded-md border border-line p-1.5 text-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal sm:hidden"
-				>
-					<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<line x1="4" x2="20" y1="6" y2="6"></line>
-						<line x1="4" x2="20" y1="12" y2="12"></line>
-						<line x1="4" x2="20" y1="18" y2="18"></line>
-					</svg>
-				</button>
+	<header id="site-header" class="sticky top-0 z-20 border-b border-line bar-material">
+		@container() {
+			<div class="flex h-nav items-center justify-between gap-6">
+				<a href="/" class="text-[1.1875rem] font-semibold tracking-[-0.02em] text-ink sm:text-[1.3125rem]">{ o.Name }</a>
+				<div class="flex items-center gap-1 sm:gap-2">
+					<nav aria-label="Primary" class="hidden items-center gap-1 sm:flex">
+						@navItem("/projects", "Projects", "projects", current)
+						@navItem("/blog", "Blog", "blog", current)
+						@navItem("/contact", "Contact", "contact", current)
+					</nav>
+					@themeToggle()
+					<button
+						id="nav-toggle"
+						type="button"
+						aria-label="Menu"
+						aria-controls="mobile-menu"
+						aria-expanded="false"
+						class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-fill hover:text-ink sm:hidden"
+					>
+						<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+							<line x1="4" x2="20" y1="8" y2="8"></line>
+							<line x1="4" x2="20" y1="16" y2="16"></line>
+						</svg>
+					</button>
+				</div>
 			</div>
-		</div>
-		<nav id="mobile-menu" class="hidden border-t border-line bg-surface px-6 py-4 font-mono text-base sm:hidden">
-			<div class="flex flex-col gap-3">
+		}
+		<nav id="mobile-menu" aria-label="Primary" class="hidden border-t border-line bg-surface sm:hidden">
+			<div class="flex flex-col px-3 py-2">
 				@navItem("/", "Home", "home", current)
 				@navItem("/projects", "Projects", "projects", current)
 				@navItem("/blog", "Blog", "blog", current)
-				@navItem("/about", "About", "about", current)
 				@navItem("/contact", "Contact", "contact", current)
 			</div>
 		</nav>
@@ -178,10 +156,13 @@ templ siteHeader(o content.Owner, current string) {
 templ navItem(href, label, key, current string) {
 	<a
 		href={ templ.URL(href) }
+		if key == current {
+			aria-current="page"
+		}
 		class={
-			"transition-colors",
-			templ.KV("text-signal underline underline-offset-8 decoration-2", key == current),
-			templ.KV("text-muted hover:text-ink", key != current),
+			"flex min-h-11 items-center rounded-lg px-3 text-[0.9375rem] transition-colors",
+			templ.KV("font-medium text-ink", key == current),
+			templ.KV("text-muted hover:bg-fill hover:text-ink", key != current),
 		}
 	>
 		{ label }
@@ -192,46 +173,62 @@ templ themeToggle() {
 	<button
 		id="theme-toggle"
 		type="button"
-		aria-label="Toggle color theme"
-		class="cursor-pointer rounded-md border border-line p-1.5 text-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+		aria-label="Switch between light and dark appearance"
+		class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-fill hover:text-ink"
 	>
-		<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-			<circle cx="12" cy="12" r="9"></circle>
-			<path d="M12 3a9 9 0 000 18z" fill="currentColor" stroke="none"></path>
+		<svg class="size-[1.125rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+			<circle cx="12" cy="12" r="8.25"></circle>
+			<path d="M12 3.75a8.25 8.25 0 0 0 0 16.5z" fill="currentColor" stroke="none"></path>
 		</svg>
 	</button>
 }
 
 templ siteFooter(o content.Owner) {
-	<footer class="border-t border-footer-line bg-footer text-footer-fg">
-		<div class="mx-auto max-w-6xl px-6 py-16">
-			<div class="flex flex-col justify-between gap-10 sm:flex-row">
-				<div class="max-w-sm">
-					<p class="font-mono text-lg font-bold text-footer-heading">
-						@wordmark(o)
-					</p>
-					<p class="mt-4 text-base leading-relaxed">Backend and systems engineer. Building things from the socket up.</p>
-					<div class="mt-5 flex gap-4">
-						<a href={ templ.URL(o.GitHubURL()) } target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="text-footer-fg transition-colors hover:text-signal">
-							@contactIcon("GitHub")
-						</a>
-						<a href={ templ.URL(o.MailtoURL()) } aria-label="Email" class="text-footer-fg transition-colors hover:text-signal">
-							@contactIcon("Email")
-						</a>
-					</div>
-				</div>
+	<footer class="mt-24 border-t border-line text-[0.8125rem] leading-relaxed">
+		@container() {
+			<div class="grid gap-8 py-10 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
 				<div>
-					<p class="font-mono text-xs uppercase tracking-label text-footer-heading">Quick links</p>
-					<ul class="mt-5 space-y-3 font-mono text-base">
-						<li><a href="/" class="transition-colors hover:text-footer-heading">Home</a></li>
-						<li><a href="/projects" class="transition-colors hover:text-footer-heading">Projects</a></li>
-						<li><a href="/blog" class="transition-colors hover:text-footer-heading">Blog</a></li>
-						<li><a href="/about" class="transition-colors hover:text-footer-heading">About</a></li>
-						<li><a href="/contact" class="transition-colors hover:text-footer-heading">Contact</a></li>
-					</ul>
+					<p class="font-semibold text-ink">{ o.Name }</p>
+					<p class="mt-1 max-w-[30ch] text-muted">Backend and systems engineer in { o.Location }.</p>
 				</div>
+				@footerColumn("Site") {
+					@footerLink("/", "Home", false)
+					@footerLink("/#about", "About", false)
+					@footerLink("/projects", "Projects", false)
+				}
+				@footerColumn("Blog") {
+					@footerLink("/blog", "All posts", false)
+					@footerLink("/blog/feed.xml", "RSS feed", false)
+				}
+				@footerColumn("Contact") {
+					@footerLink("/contact", "Send a message", false)
+					@footerLink(o.MailtoURL(), "Email", false)
+					@footerLink(o.GitHubURL(), "GitHub", true)
+				}
 			</div>
-			<p class="mt-12 border-t border-footer-line pt-6 font-mono text-sm">© 2026 { o.Name }</p>
-		</div>
+			<div class="flex flex-col gap-2 border-t border-line py-5 text-faint sm:flex-row sm:justify-between">
+				<p>Copyright © 2026 { o.Name }.</p>
+				<p>Built with Go, templ, and htmx.</p>
+			</div>
+		}
 	</footer>
+}
+
+templ footerColumn(title string) {
+	<div>
+		<p class="font-semibold text-ink">{ title }</p>
+		<ul class="mt-2 space-y-1.5">
+			{ children... }
+		</ul>
+	</div>
+}
+
+templ footerLink(href, label string, external bool) {
+	<li>
+		if external {
+			<a href={ templ.URL(href) } target="_blank" rel="noopener noreferrer" class="text-muted transition-colors hover:text-ink hover:underline">{ label }</a>
+		} else {
+			<a href={ templ.URL(href) } class="text-muted transition-colors hover:text-ink hover:underline">{ label }</a>
+		}
+	</li>
 }

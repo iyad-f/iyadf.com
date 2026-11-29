@@ -19,11 +19,11 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/util"
 
-	"github.com/iyad-f/iyadzargar.com/internal/content"
+	"github.com/iyadzargar/iyadzargar.com/internal/content"
 )
 
 // codeStyle is the Chroma style that colors highlighted code.
-const codeStyle = "gruvbox"
+const codeStyle = "github-dark"
 
 // markdown renders post bodies. Raw HTML passes through since posts are trusted.
 // Code is highlighted with CSS classes, colored by codeStyles.

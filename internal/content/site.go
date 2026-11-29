@@ -35,6 +35,15 @@ type Project struct {
 	URL       string   `toml:"url"`
 	LinkLabel string   `toml:"link_label"`
 	Featured  bool     `toml:"featured"`
+	Layers    []string `toml:"layers"` // layer IDs, the first is the main one
+}
+
+// Layer is one level of the stack, from distributed systems down to hardware.
+type Layer struct {
+	ID    string `toml:"id"`
+	Name  string `toml:"name"`
+	What  string `toml:"what"`
+	Blurb string `toml:"blurb"`
 }
 
 // Owner is the site owner's identity and contact details.
@@ -44,6 +53,7 @@ type Owner struct {
 	Email          string `toml:"email"`
 	GitHubUsername string `toml:"github_username"`
 	Location       string `toml:"location"`
+	Pronouns       string `toml:"pronouns"` // empty to leave them off the page
 }
 
 // MailtoURL is the mailto link for the owner's email.
@@ -71,6 +81,7 @@ type About struct {
 type Site struct {
 	Owner    Owner     `toml:"owner"`
 	About    About     `toml:"about"`
+	Layers   []Layer   `toml:"layers"`
 	Projects []Project `toml:"projects"`
 	Posts    []Post    `toml:"-"`
 }
@@ -84,6 +95,26 @@ func (s Site) Featured() []Project {
 		}
 	}
 	return out
+}
+
+// ProjectsAt returns the projects that work at a layer, in site order.
+func (s Site) ProjectsAt(layerID string) []Project {
+	var out []Project
+	for _, p := range s.Projects {
+		if slices.Contains(p.Layers, layerID) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// Layer returns the layer with the given ID.
+func (s Site) Layer(id string) (Layer, bool) {
+	i := slices.IndexFunc(s.Layers, func(l Layer) bool { return l.ID == id })
+	if i < 0 {
+		return Layer{}, false
+	}
+	return s.Layers[i], true
 }
 
 // Post returns the post with the given slug.
@@ -105,6 +136,13 @@ func Load(drafts bool) (Site, error) {
 	posts, err := loadPosts(drafts)
 	if err != nil {
 		return Site{}, fmt.Errorf("load posts: %w", err)
+	}
+	for _, p := range s.Projects {
+		for _, id := range p.Layers {
+			if _, ok := s.Layer(id); !ok {
+				return Site{}, fmt.Errorf("project %q names unknown layer %q", p.Name, id)
+			}
+		}
 	}
 	s.Posts = posts
 	return s, nil

@@ -6,7 +6,7 @@ package handler
 import (
 	"net/http"
 
-	"github.com/iyad-f/iyadzargar.com/web/views"
+	"github.com/iyadzargar/iyadzargar.com/web/views"
 )
 
 // blogPost renders a single post, or a 404 when no post has the slug.
@@ -16,7 +16,7 @@ func (h *Handler) blogPost(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if err := views.Post(h.site.Owner, p).Render(r.Context(), w); err != nil {
+	if err := views.Post(h.site, p).Render(r.Context(), w); err != nil {
 		h.logger.Error("render post", "slug", p.Slug, "err", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
