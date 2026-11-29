@@ -94,6 +94,8 @@ jobs:
           source: "caddy/iyadzargar.com.caddy"
           target: /srv/caddy/sites
           strip_components: 1
+          # the folder belongs to root, so the file is rewritten in place
+          overwrite: true
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1
