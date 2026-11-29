@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/iyad-f/iyadzargar.com
+  IMAGE: ghcr.io/iyadzargar/iyadzargar.com
   TAILWIND_VERSION: v4.3.1
 
 jobs:
@@ -64,7 +64,7 @@ jobs:
       - name: Build and push custom Caddy
         uses: docker/build-push-action@v6
         with:
-          context: ./caddy
+          context: ./proxy
           push: true
           tags: |
             ${{ env.IMAGE }}-caddy:${{ steps.meta.outputs.tag }}
@@ -82,8 +82,18 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          source: "compose.yaml,caddy/Caddyfile"
+          source: "compose.yaml"
           target: /srv/iyadzargar.com
+
+      - name: Copy the site's routes to the shared proxy
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: "caddy/iyadzargar.com.caddy"
+          target: /srv/caddy/sites
+          strip_components: 1
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1
@@ -117,3 +127,5 @@ jobs:
             EOF
             docker compose pull
             docker compose up -d --remove-orphans
+            # pick up the site's routes, without restarting the proxy
+            docker exec caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile

@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Iyad
+# SPDX-License-Identifier: Apache-2.0
+
+# every project's sites, one file each in sites/, installed by that project's own deploy
+import sites/*.caddy

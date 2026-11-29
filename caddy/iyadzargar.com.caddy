@@ -11,7 +11,7 @@ iyadzargar.com {
 		}
 	}
 
-	reverse_proxy app:8080
+	reverse_proxy iyadzargar-app:8080
 }
 
 www.iyadzargar.com, iyadf.com, www.iyadf.com {

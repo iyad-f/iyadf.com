@@ -24,3 +24,8 @@ make dev     # run with live reload at http://localhost:8080
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+## The shared proxy
+
+Caddy runs as this server's shared proxy, from `proxy/`, and imports one site file per
+project. This site's routes are `caddy/iyadzargar.com.caddy`.
