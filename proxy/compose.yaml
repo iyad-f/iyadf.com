@@ -8,7 +8,7 @@ name: caddy
 
 services:
   caddy:
-    image: ghcr.io/iyadzargar/iyadzargar.com-caddy:1.4.0@sha256:8431ef366228f74e43cf0c20afedada2bf9feef35bcd63121bcb235037253bd7
+    image: ghcr.io/iyadzargar/iyadzargar.com-caddy:1.5.1@sha256:beeb3809670b3b189b314a8c964804134947d9e897ad15e0967022e2bac95af5
     restart: unless-stopped
     ports:
       - "80:80"
